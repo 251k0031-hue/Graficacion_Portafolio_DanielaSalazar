@@ -1,5 +1,6 @@
+
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: './',
+  base: '/Graficacion_Portafolio_DanielaSalazar/ProyectoChichenItza3D/',
 });
