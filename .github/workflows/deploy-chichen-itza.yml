@@ -1,0 +1,75 @@
+
+name: Publicar Portafolio y Chichen Itza 3D
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar portafolio
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          rsync -av \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='ProyectoChichenItza3D' \
+            --exclude='node_modules' \
+            --exclude='dist' \
+            ./ "$RUNNER_TEMP/site/"
+
+      - name: Instalar dependencias
+        working-directory: ProyectoChichenItza3D
+        run: npm install
+
+      - name: Construir proyecto 3D
+        working-directory: ProyectoChichenItza3D
+        run: npm run build
+
+      - name: Agregar Chichen Itza
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/ProyectoChichenItza3D"
+          cp -R ProyectoChichenItza3D/dist/. \
+            "$RUNNER_TEMP/site/ProyectoChichenItza3D/"
+
+      - name: Subir archivos
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Publicar página
+        id: deployment
+        uses: actions/deploy-pages@v4
